@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adidas Sales Dashboard</title>
+    
+    <!-- Tailwind CSS do szybkiego stylowania -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js do wykresów -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- FontAwesome do ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f3f4f6;
+        }
+        .nav-item.active {
+            background-color: #1f2937;
+            color: #ffffff;
+            border-left: 4px solid #3b82f6;
+        }
+        .card {
+            transition: transform 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- Sidebar Navigation -->
+    <aside class="w-64 bg-white shadow-md flex flex-col z-10">
+        <div class="h-16 flex items-center justify-center border-b border-gray-200">
+            <h1 class="text-2xl font-bold tracking-tighter text-gray-800">
+                <i class="fa-brands fa-adidas mr-2"></i>ADIDAS
+            </h1>
+        </div>
+
+        <nav class="flex-1 px-2 py-4 space-y-2">
+            <button onclick="switchTab('profitability')" id="nav-profitability" class="nav-item active w-full flex items-center px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-r-md transition-colors duration-200">
+                <i class="fas fa-chart-line w-6"></i>
+                <span class="font-medium">Rentowność</span>
+            </button>
+            <button onclick="switchTab('trends')" id="nav-trends" class="nav-item w-full flex items-center px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-r-md transition-colors duration-200">
+                <i class="fas fa-calendar-alt w-6"></i>
+                <span class="font-medium">Trend Sprzedaży</span>
+            </button>
+            <button onclick="switchTab('regions')" id="nav-regions" class="nav-item w-full flex items-center px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-r-md transition-colors duration-200">
+                <i class="fas fa-map-marked-alt w-6"></i>
+                <span class="font-medium">Mapa / Regiony</span>
+            </button>
+            <button onclick="switchTab('retailers')" id="nav-retailers" class="nav-item w-full flex items-center px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-r-md transition-colors duration-200">
+                <i class="fas fa-store w-6"></i>
+                <span class="font-medium">Udział Detalistów</span>
+            </button>
+        </nav>
+
+        <div class="p-4 border-t border-gray-200 text-xs text-gray-400">
+            &copy; 2024 Raport Finansowy<br>Grupa 1
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col overflow-hidden relative">
+        
+        <!-- Header -->
+        <header class="h-16 bg-white shadow-sm flex items-center justify-between px-8 z-0">
+            <div>
+                <h2 class="text-xl font-bold text-gray-800">Dashboard Efektywności Finansowej</h2>
+                <p id="subtitle" class="text-sm text-gray-500">Analiza rentowności produktów</p>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div class="text-right">
+                    <p class="text-sm font-semibold text-gray-700">Administrator</p>
+                    <p class="text-xs text-gray-500">Dział Analiz</p>
+                </div>
+                <div class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-600">
+                    <i class="fas fa-user"></i>
+                </div>
+            </div>
+        </header>
+
+        <!-- Scrollable Content Area -->
+        <div class="flex-1 overflow-y-auto p-8">
+            
+            <!-- KPI Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <!-- KPI 1 -->
+                <div class="card bg-white p-6 rounded-lg shadow-sm border-l-4 border-blue-500">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-semibold text-gray-400 uppercase">Całkowita Sprzedaż</p>
+                            <h3 id="kpi-sales" class="text-2xl font-bold text-gray-800 mt-1">$0</h3>
+                        </div>
+                        <div class="p-2 bg-blue-50 rounded-lg text-blue-500">
+                            <i class="fas fa-dollar-sign"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KPI 2 -->
+                <div class="card bg-white p-6 rounded-lg shadow-sm border-l-4 border-green-500">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-semibold text-gray-400 uppercase">Zysk Operacyjny</p>
+                            <h3 id="kpi-profit" class="text-2xl font-bold text-gray-800 mt-1">$0</h3>
+                        </div>
+                        <div class="p-2 bg-green-50 rounded-lg text-green-500">
+                            <i class="fas fa-coins"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KPI 3 -->
+                <div class="card bg-white p-6 rounded-lg shadow-sm border-l-4 border-purple-500">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-semibold text-gray-400 uppercase">Średnia Marża</p>
+                            <h3 id="kpi-margin" class="text-2xl font-bold text-gray-800 mt-1">0%</h3>
+                        </div>
+                        <div class="p-2 bg-purple-50 rounded-lg text-purple-500">
+                            <i class="fas fa-percent"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KPI 4 -->
+                <div class="card bg-white p-6 rounded-lg shadow-sm border-l-4 border-orange-500">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-semibold text-gray-400 uppercase">Sprzedane Sztuki</p>
+                            <h3 id="kpi-units" class="text-2xl font-bold text-gray-800 mt-1">0</h3>
+                        </div>
+                        <div class="p-2 bg-orange-50 rounded-lg text-orange-500">
+                            <i class="fas fa-box-open"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content Sections -->
+            
+            <!-- SECTION 1: Profitability -->
+            <div id="section-profitability" class="content-section space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-lg shadow-sm lg:col-span-2">
+                        <h3 class="text-lg font-bold text-gray-700 mb-4">Zysk Operacyjny wg Produktu</h3>
+                        <div class="h-80">
+                            <canvas id="chart-product-profit"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-sm">
+                        <h3 class="text-lg font-bold text-gray-700 mb-4">Rentowność Metod Sprzedaży</h3>
+                        <div class="h-64 flex justify-center">
+                            <canvas id="chart-method-profit"></canvas>
+                        </div>
+                        <div class="mt-4 text-sm text-gray-500 text-center">
+                            Porównanie zysku generowanego przez In-store, Online i Outlet.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 2: Trends -->
+            <div id="section-trends" class="content-section hidden space-y-6">
+                <div class="bg-white p-6 rounded-lg shadow-sm">
+                    <h3 class="text-lg font-bold text-gray-700 mb-4">Trend Sprzedaży (Miesiąc po Miesiącu)</h3>
+                    <div class="h-96">
+                        <canvas id="chart-sales-trend"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 3: Regions -->
+            <div id="section-regions" class="content-section hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white p-6 rounded-lg shadow-sm">
+                        <h3 class="text-lg font-bold text-gray-700 mb-4">Sprzedaż wg Regionu</h3>
+                        <div class="h-80">
+                            <canvas id="chart-region-sales"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-sm">
+                        <h3 class="text-lg font-bold text-gray-700 mb-4">TOP 5 Stanów (Sprzedaż)</h3>
+                        <div class="h-80">
+                            <canvas id="chart-state-top"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 4: Retailers -->
+            <div id="section-retailers" class="content-section hidden space-y-6">
+                <div class="bg-white p-6 rounded-lg shadow-sm">
+                    <h3 class="text-lg font-bold text-gray-700 mb-4">Udział Detalistów w Rynku (Sprzedaż Całkowita)</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                        <div class="h-80 flex justify-center">
+                            <canvas id="chart-retailer-share"></canvas>
+                        </div>
+                        <div>
+                            <table class="min-w-full text-sm text-left text-gray-500">
+                                <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3">Detalista</th>
+                                        <th class="px-6 py-3">Sprzedaż</th>
+                                        <th class="px-6 py-3">Marża %</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="retailer-table-body">
+                                    <!-- Dynamic content -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // --- 1. MOCK DATA GENERATION (Based on provided snippets) ---
+        // W prawdziwej aplikacji te dane pochodziłyby z parsowania pliku CSV.
+        // Tutaj symuluję duży zbiór danych bazując na strukturze z pliku.
+        
+        const rawData = [
+            { retail: "Foot Locker", date: "2020-01-01", region: "Northeast", state: "New York", city: "New York", product: "Men's Street Footwear", units: 1200, sales: 600000, profit: 300000, method: "In-store" },
+            { retail: "Foot Locker", date: "2020-01-02", region: "Northeast", state: "New York", city: "New York", product: "Men's Athletic Footwear", units: 1000, sales: 500000, profit: 150000, method: "In-store" },
+            { retail: "Foot Locker", date: "2020-01-03", region: "Northeast", state: "New York", city: "New York", product: "Women's Street Footwear", units: 1000, sales: 400000, profit: 140000, method: "In-store" },
+            { retail: "Foot Locker", date: "2020-01-04", region: "Northeast", state: "New York", city: "New York", product: "Women's Athletic Footwear", units: 850, sales: 382500, profit: 133875, method: "In-store" },
+            { retail: "Walmart", date: "2020-02-18", region: "Northeast", state: "New York", city: "New York", product: "Men's Apparel", units: 1200, sales: 720000, profit: 360000, method: "Online" },
+            { retail: "Sports Direct", date: "2020-03-10", region: "South", state: "Texas", city: "Houston", product: "Men's Apparel", units: 900, sales: 540000, profit: 162000, method: "Outlet" },
+            { retail: "West Gear", date: "2020-03-15", region: "West", state: "California", city: "San Francisco", product: "Women's Apparel", units: 1100, sales: 550000, profit: 220000, method: "Online" },
+            { retail: "West Gear", date: "2020-04-02", region: "West", state: "California", city: "Los Angeles", product: "Men's Street Footwear", units: 800, sales: 400000, profit: 160000, method: "Outlet" },
+            { retail: "Amazon", date: "2020-05-20", region: "Midwest", state: "Illinois", city: "Chicago", product: "Men's Athletic Footwear", units: 1500, sales: 600000, profit: 200000, method: "Online" },
+            { retail: "Kohl's", date: "2020-06-12", region: "Midwest", state: "Ohio", city: "Columbus", product: "Women's Athletic Footwear", units: 700, sales: 350000, profit: 105000, method: "In-store" },
+            { retail: "Foot Locker", date: "2020-07-08", region: "Southeast", state: "Florida", city: "Miami", product: "Men's Street Footwear", units: 1300, sales: 650000, profit: 325000, method: "In-store" },
+            { retail: "Sports Direct", date: "2020-08-22", region: "South", state: "Texas", city: "Dallas", product: "Women's Apparel", units: 600, sales: 300000, profit: 150000, method: "Outlet" },
+            { retail: "Walmart", date: "2020-09-05", region: "Northeast", state: "New York", city: "Albany", product: "Men's Apparel", units: 950, sales: 475000, profit: 142500, method: "Online" },
+            { retail: "Amazon", date: "2020-10-15", region: "West", state: "Washington", city: "Seattle", product: "Women's Street Footwear", units: 1400, sales: 700000, profit: 280000, method: "Online" },
+            { retail: "Foot Locker", date: "2020-11-20", region: "West", state: "California", city: "San Diego", product: "Men's Athletic Footwear", units: 1100, sales: 550000, profit: 165000, method: "In-store" },
+            { retail: "West Gear", date: "2020-12-24", region: "West", state: "Nevada", city: "Las Vegas", product: "Women's Apparel", units: 1600, sales: 800000, profit: 400000, method: "Outlet" },
+            // Dodaję więcej danych, aby wykresy były ciekawsze
+            { retail: "Walmart", date: "2021-01-10", region: "South", state: "Texas", city: "Houston", product: "Men's Street Footwear", units: 850, sales: 425000, profit: 127500, method: "Online" },
+            { retail: "Kohl's", date: "2021-02-14", region: "West", state: "California", city: "Los Angeles", product: "Women's Athletic Footwear", units: 920, sales: 460000, profit: 184000, method: "In-store" },
+            { retail: "Amazon", date: "2021-03-20", region: "Northeast", state: "Maine", city: "Portland", product: "Men's Apparel", units: 600, sales: 300000, profit: 90000, method: "Online" },
+            { retail: "Foot Locker", date: "2021-04-18", region: "Southeast", state: "Georgia", city: "Atlanta", product: "Men's Street Footwear", units: 1100, sales: 550000, profit: 275000, method: "In-store" },
+        ];
+
+        // --- 2. DATA PROCESSING ---
+
+        // Helpers
+        const formatCurrency = (val) => {
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(val);
+        };
+        const formatNumber = (val) => {
+            return new Intl.NumberFormat('pl-PL').format(val);
+        };
+
+        // Aggregation functions
+        function aggregateBy(data, key, valueKey) {
+            return data.reduce((acc, curr) => {
+                acc[curr[key]] = (acc[curr[key]] || 0) + curr[valueKey];
+                return acc;
+            }, {});
+        }
+
+        // --- 3. DASHBOARD LOGIC ---
+
+        function initDashboard() {
+            calculateMainKPIs();
+            renderProfitabilityCharts();
+            renderTrendCharts();
+            renderRegionCharts();
+            renderRetailerCharts();
+            populateRetailerTable();
+        }
+
+        function calculateMainKPIs() {
+            let totalSales = 0;
+            let totalProfit = 0;
+            let totalUnits = 0;
+
+            rawData.forEach(item => {
+                totalSales += item.sales;
+                totalProfit += item.profit;
+                totalUnits += item.units;
+            });
+
+            const avgMargin = (totalProfit / totalSales) * 100;
+
+            document.getElementById('kpi-sales').innerText = formatCurrency(totalSales);
+            document.getElementById('kpi-profit').innerText = formatCurrency(totalProfit);
+            document.getElementById('kpi-margin').innerText = avgMargin.toFixed(1) + '%';
+            document.getElementById('kpi-units').innerText = formatNumber(totalUnits);
+        }
+
+        // --- Charts Implementation ---
+
+        function renderProfitabilityCharts() {
+            // Chart 1: Profit by Product
+            const profitByProduct = aggregateBy(rawData, 'product', 'profit');
+            
+            new Chart(document.getElementById('chart-product-profit'), {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(profitByProduct),
+                    datasets: [{
+                        label: 'Zysk Operacyjny ($)',
+                        data: Object.values(profitByProduct),
+                        backgroundColor: '#3b82f6',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // Chart 2: Sales Method Profit
+            const profitByMethod = aggregateBy(rawData, 'method', 'profit');
+
+            new Chart(document.getElementById('chart-method-profit'), {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(profitByMethod),
+                    datasets: [{
+                        data: Object.values(profitByMethod),
+                        backgroundColor: ['#10b981', '#f59e0b', '#6366f1']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        function renderTrendCharts() {
+            // Group by Month (YYYY-MM)
+            const salesByMonth = {};
+            rawData.sort((a, b) => new Date(a.date) - new Date(b.date)); // Sort by date
+
+            rawData.forEach(item => {
+                const month = item.date.substring(0, 7); // "2020-01"
+                salesByMonth[month] = (salesByMonth[month] || 0) + item.sales;
+            });
+
+            new Chart(document.getElementById('chart-sales-trend'), {
+                type: 'line',
+                data: {
+                    labels: Object.keys(salesByMonth),
+                    datasets: [{
+                        label: 'Sprzedaż Miesięczna ($)',
+                        data: Object.values(salesByMonth),
+                        borderColor: '#8b5cf6',
+                        backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function renderRegionCharts() {
+            // Chart 1: Region Sales
+            const salesByRegion = aggregateBy(rawData, 'region', 'sales');
+
+            new Chart(document.getElementById('chart-region-sales'), {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(salesByRegion),
+                    datasets: [{
+                        label: 'Sprzedaż ($)',
+                        data: Object.values(salesByRegion),
+                        backgroundColor: '#f97316',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // Chart 2: Top States
+            const salesByState = aggregateBy(rawData, 'state', 'sales');
+            // Sort and take top 5
+            const sortedStates = Object.entries(salesByState)
+                .sort(([,a], [,b]) => b - a)
+                .slice(0, 5);
+            
+            new Chart(document.getElementById('chart-state-top'), {
+                type: 'bar',
+                indexAxis: 'y',
+                data: {
+                    labels: sortedStates.map(item => item[0]),
+                    datasets: [{
+                        label: 'Sprzedaż ($)',
+                        data: sortedStates.map(item => item[1]),
+                        backgroundColor: '#06b6d4',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function renderRetailerCharts() {
+             const salesByRetailer = aggregateBy(rawData, 'retail', 'sales');
+
+             new Chart(document.getElementById('chart-retailer-share'), {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(salesByRetailer),
+                    datasets: [{
+                        data: Object.values(salesByRetailer),
+                        backgroundColor: ['#ef4444', '#3b82f6', '#fbbf24', '#10b981', '#8b5cf6', '#f472b6']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        function populateRetailerTable() {
+            const retailers = [...new Set(rawData.map(item => item.retail))];
+            const tbody = document.getElementById('retailer-table-body');
+            
+            retailers.forEach(retailer => {
+                const retailerData = rawData.filter(d => d.retail === retailer);
+                const sales = retailerData.reduce((acc, curr) => acc + curr.sales, 0);
+                const profit = retailerData.reduce((acc, curr) => acc + curr.profit, 0);
+                const margin = ((profit / sales) * 100).toFixed(1) + '%';
+
+                const tr = document.createElement('tr');
+                tr.className = "bg-white border-b hover:bg-gray-50";
+                tr.innerHTML = `
+                    <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">${retailer}</td>
+                    <td class="px-6 py-4">${formatCurrency(sales)}</td>
+                    <td class="px-6 py-4">
+                        <span class="bg-green-100 text-green-800 text-xs font-medium mr-2 px-2.5 py-0.5 rounded">${margin}</span>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // --- 4. NAVIGATION LOGIC ---
+
+        function switchTab(tabName) {
+            // Hide all sections
+            document.querySelectorAll('.content-section').forEach(el => el.classList.add('hidden'));
+            // Show selected section
+            document.getElementById(`section-${tabName}`).classList.remove('hidden');
+
+            // Update nav items styling
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.classList.remove('active', 'bg-gray-800', 'text-white', 'border-l-4', 'border-blue-500');
+                el.classList.add('text-gray-600');
+            });
+            
+            const activeNav = document.getElementById(`nav-${tabName}`);
+            activeNav.classList.add('active');
+            activeNav.classList.remove('text-gray-600');
+
+            // Update Subtitle
+            const subtitles = {
+                'profitability': 'Analiza rentowności produktów i metod',
+                'trends': 'Analiza zmian sprzedaży w czasie',
+                'regions': 'Geograficzny rozkład sprzedaży',
+                'retailers': 'Szczegółowa analiza partnerów handlowych'
+            };
+            document.getElementById('subtitle').innerText = subtitles[tabName];
+        }
+
+        // Initialize on load
+        window.addEventListener('load', initDashboard);
+
+    </script>
+</body>
+</html>
